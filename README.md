@@ -1,5 +1,10 @@
 # Non-Closure of $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ under Reversal (`ARXC-30114`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24692282.svg)](https://doi.org/10.5281/zenodo.24692282)
+
+- **Zenodo Archive (v1.0.0):** [https://doi.org/10.5281/zenodo.24692282](https://doi.org/10.5281/zenodo.24692282) ([Record 24692282](https://zenodo.org/records/24692282))
+- **Concept DOI (all versions):** [https://doi.org/10.5281/zenodo.24692281](https://doi.org/10.5281/zenodo.24692281)
+
 A **pure Lean 4 (`v4.36.0`) core, machine-checked proof** resolving the 14-year-old open problem of Nagy and Otto (2012, *JCSS* 78(3), pp. 780–806), highlighted as the sole remaining open closure entry (`?`) in Table 1 of Kutrib, Malcher, and Wendlandt (*On some Open Problems for Finite Automata with Translucent Input Letters*, NCMA 2026, EPTCS 446, `arXiv:2606.26683v1`):
 
 > **Question:** Is the language family $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ of returning nondeterministic finite automata with translucent input letters closed under reversal?
