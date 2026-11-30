@@ -1,0 +1,150 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Non-Closure of $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ under Reversal:\\
+A Machine-Checked Resolution in Lean 4}
+\author{sntntHb}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Returning nondeterministic finite automata with translucent input letters ($\mathrm{NFA}_{\mathrm{wtl}}$) were introduced by Nagy and Otto (2011, 2012). In Table~1 of Kutrib, Malcher, and Wendlandt (NCMA 2026, EPTCS 446, \texttt{arXiv:2606.26683v1}), every closure property for returning and non-returning $\mathrm{DFA}_{\mathrm{wtl}}$ and $\mathrm{NFA}_{\mathrm{wtl}}$ was settled except for one remaining open entry (\texttt{?}): whether the returning nondeterministic family $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ is closed under reversal, a problem open since Nagy and Otto (2012).
+
+We prove that the answer is \textbf{no}: $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ is not closed under reversal. In fact, we construct an explicit $6$-state, $6$-symbol deterministic non-repetitive returning automaton $M_{\mathrm{witness}} \in \mathrm{DFA}_{\mathrm{wtl}} \subseteq \mathrm{NFA}_{\mathrm{wtl}}$ whose reversed language $L(M_{\mathrm{witness}})^R$ is not accepted by any $\mathrm{NFA}_{\mathrm{wtl}}$ (and indeed not even by any repetitive returning $\mathrm{RNFA}_{\mathrm{wtl}}$ allowing arbitrary endmarker state transitions and non-empty-tape acceptance on translucent remainders). Every definition, invariant, step-splitting lemma, and pigeonhole cardinality argument is formalized from scratch in pure Lean~4 (\texttt{v4.36.0}) with zero external imports, zero \texttt{sorry}, and only the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+\end{abstract}
+
+\section{Introduction}
+
+Finite automata with translucent input letters generalize classical one-way finite automata by associating to each control state $q \in Q$ a subset $\tau(q) \subseteq \Sigma$ of \emph{translucent} symbols that the machine ignores while scanning from the left end of the remaining tape. At each step in state $q$, the automaton skips the longest prefix of letters in $\tau(q)$, reads and deletes the leftmost visible symbol $a \notin \tau(q)$, updates its state, and in the \emph{returning} model resets its reading head to the left end of the remaining word; if every symbol remaining on the tape belongs to $\tau(q)$, the machine encounters the right endmarker $\triangleleft$ and accepts or transitions according to its endmarker rule.
+
+Nagy and Otto~\cite{NagyOtto2012} established fundamental properties of returning and non-returning finite automata with translucent letters and asked whether $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ is closed under reversal. Recent work by Kutrib, Malcher, and Wendlandt~\cite{KutribMalcherWendlandt2026} (NCMA 2026) resolved reversal non-closure for non-returning models ($\mathcal{L}(\mathrm{nrDFA}_{\mathrm{wtl}})$ and $\mathcal{L}(\mathrm{nrNFA}_{\mathrm{wtl}})$) as well as inverse homomorphism non-closure for all four variants, while leaving reversal closure of returning $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ as the sole remaining \texttt{?} in their closure table (Table~1 and Section~3 of~\cite{KutribMalcherWendlandt2026}).
+
+We settle this open problem in the negative.
+
+\begin{theorem}[Main Theorem; \texttt{nfawtl\_not\_closed\_under\_reversal}]\label{thm:main}
+There exists a language $L = L(M_{\mathrm{witness}}) \in \mathcal{L}(\mathrm{DFA}_{\mathrm{wtl}}) \subseteq \mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ accepted by a $6$-state, $6$-symbol deterministic non-repetitive returning automaton such that its reversal $L^R$ is not in $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ (and not accepted by any repetitive returning automaton $\mathrm{RNFA}_{\mathrm{wtl}}$). Consequently, $\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})$ is not closed under reversal.
+\end{theorem}
+
+\section{Formal Automaton Model}
+
+Let $\Sigma$ be a finite alphabet. In our Lean~4 formalization (\texttt{NFAwtlReversal.lean}), a general returning automaton $M = (Q, q_0, \tau, \delta, \delta_{\triangleleft}, F_{\triangleleft})$ consists of a finite state set $Q$, initial state $q_0 \in Q$, translucency map $\tau : Q \to \mathcal{P}(\Sigma)$, visible transition relation $\delta \subseteq Q \times \Sigma \times Q$, endmarker state-transition relation $\delta_{\triangleleft} \subseteq Q \times Q$, and endmarker acceptance set $F_{\triangleleft} \subseteq Q$.
+
+For $q \in Q$ and $w \in \Sigma^*$, write $\mathrm{AllTrans}(q, w)$ if every letter occurring in $w$ belongs to $\tau(q)$. The single-step transition relation $\vdash_M$ on configurations $(Q \times \Sigma^*) \cup \{\mathrm{accept}\}$ is defined by:
+\begin{enumerate}
+  \item $(q, u a v) \vdash_M (p, u v)$ whenever $\mathrm{AllTrans}(q, u)$, $a \notin \tau(q)$, and $(q, a, p) \in \delta$;
+  \item $(q, u) \vdash_M (p, u)$ whenever $\mathrm{AllTrans}(q, u)$ and $(q, p) \in \delta_{\triangleleft}$;
+  \item $(q, u) \vdash_M \mathrm{accept}$ whenever $\mathrm{AllTrans}(q, u)$ and $q \in F_{\triangleleft}$.
+\end{enumerate}
+A word $w$ is accepted ($w \in L(M)$) if $(q_0, w) \vdash_M^* \mathrm{accept}$. The machine is \emph{deterministic} (\texttt{IsDeterministic}) if $\delta(q, a)$ has at most one target and endmarker rules are functional and disjoint from $F_{\triangleleft}$, and \emph{non-repetitive} (\texttt{IsNonRepetitive}) if $\delta_{\triangleleft} = \emptyset$. Notably, our witness $M_{\mathrm{witness}}$ is both deterministic and non-repetitive (and accepts only on the empty tape), whereas our lower bound holds against the broader class permitting arbitrary nondeterminism, arbitrary $\delta_{\triangleleft}$, and acceptance on non-empty translucent tapes.
+
+\section{The 6-State Witness Automaton $M_{\mathrm{witness}}$}
+
+Let $\Sigma = \{0, 1, \bar{0}, \bar{1}, c, \#\}$ and $Q = \{q_0, q_1, q_{10}, q_{11}, q_2, q_f\}$ with initial state $q_0$, $\delta_{\triangleleft} = \emptyset$, and $F_{\triangleleft} = \{q_f\}$. The translucency sets and transitions are given in Table~\ref{tab:witness}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}lll@{}}
+\toprule
+State $q$ & Translucent letters $\tau(q)$ & Transitions $\delta(q, a)$ on $a \notin \tau(q)$ \\
+\midrule
+$q_0$ & $\{\bar{0}, \bar{1}\}$ & $\delta(q_0, 0) = q_1$ \\
+$q_1$ & $\{\bar{0}, \bar{1}, c\}$ & $\delta(q_1, 0) = q_{10}$, \; $\delta(q_1, 1) = q_{11}$, \; $\delta(q_1, \#) = q_2$ \\
+$q_{10}$ & $\{0, 1\}$ & $\delta(q_{10}, \bar{0}) = q_1$ \\
+$q_{11}$ & $\{0, 1\}$ & $\delta(q_{11}, \bar{1}) = q_1$ \\
+$q_2$ & $\emptyset$ & $\delta(q_2, c) = q_f$ \\
+$q_f$ & $\emptyset$ & (accepts on empty tape: $q_f \in F_{\triangleleft}$) \\
+\bottomrule
+\end{tabular}
+\caption{Transition specification of $M_{\mathrm{witness}} \in \mathrm{DFA}_{\mathrm{wtl}}$.}
+\label{tab:witness}
+\end{table}
+
+For any binary string $s \in \{0, 1\}^*$, let $\bar{s} \in \{\bar{0}, \bar{1}\}^*$ denote its barred copy ($0 \mapsto \bar{0}$, $1 \mapsto \bar{1}$). Define the four test word families in the reversed language domain:
+\begin{align*}
+z_{\mathrm{good}}(s) &= \# \cdot s^R \cdot c \cdot 0 \cdot \bar{s}^R, \\
+z_{\mathrm{bad}}(s) &= \# \cdot s^R \cdot 0 \cdot c \cdot \bar{s}^R, \\
+z'(s, \bar{x}, r) &= \# \cdot s^R \cdot \bar{x} \cdot c \cdot 0 \cdot r \qquad (\bar{x} \in \{\bar{0}, \bar{1}\}), \\
+z_{\mathrm{mix}}(s, s') &= \# \cdot s^R \cdot c \cdot 0 \cdot (\bar{s}')^R.
+\end{align*}
+
+\begin{proposition}[Acceptance and Rejection Invariants]\label{prop:invariants}
+For all $s, s' \in \{0, 1\}^*$, $\bar{x} \in \{\bar{0}, \bar{1}\}$, and $r \in \Sigma^*$:
+\begin{enumerate}
+  \item (\texttt{zGood\_mem}) $z_{\mathrm{good}}(s) \in L(M_{\mathrm{witness}})^R$.
+  \item (\texttt{zBad\_not\_mem}) $z_{\mathrm{bad}}(s) \notin L(M_{\mathrm{witness}})^R$.
+  \item (\texttt{zPrime\_not\_mem}) $z'(s, \bar{x}, r) \notin L(M_{\mathrm{witness}})^R$.
+  \item (\texttt{zMix\_not\_mem}) If $s \neq s'$, then $z_{\mathrm{mix}}(s, s') \notin L(M_{\mathrm{witness}})^R$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Proof Sketch]
+(1) On $z_{\mathrm{good}}(s)^R = \bar{s} \cdot 0 \cdot c \cdot s \cdot \#$, state $q_0$ skips $\bar{s} \in \tau(q_0)^*$ and reads $0$ into $q_1$. In $q_1$, since $\tau(q_1) = \{\bar{0}, \bar{1}, c\}$, it repeatedly consumes the leftmost bit of $s$ via $q_{10}$ or $q_{11}$ and immediately cancels the matching leftmost barred symbol of $\bar{s}$ (returning to $q_1$), then reads $\#$ into $q_2$, reads $c$ into $q_f$, and accepts on the empty tape.
+(2) On $z_{\mathrm{bad}}(s)^R = \bar{s} \cdot c \cdot 0 \cdot s \cdot \#$, $q_0$ stalls immediately at $c \notin \tau(q_0)$.
+(3) An inductive invariant (\texttt{noBarAfterC\_stepN}) shows that every configuration reachable in an accepting computation of $M_{\mathrm{witness}}$ has no symbol of $\{\bar{0}, \bar{1}\}$ strictly to the right of $c$. Reversing $z'(s, \bar{x}, r)$ places $\bar{x}$ strictly to the right of $c$.
+(4) Another invariant (\texttt{stateProjInv\_stepN}) tracks the projection onto $\{0,1\}$ and $\{\bar{0},\bar{1}\}$: after leaving $q_0$, the bit projection and bar projection remain synchronized, forcing $s = s'$ whenever $z_{\mathrm{mix}}(s, s')^R$ is accepted.
+\end{proof}
+
+\section{Non-Closure Proof via Prefix Exhaustion and Pigeonhole}
+
+Suppose toward a contradiction that some finite-state returning automaton $M$ with $|Q| = N$ accepts $L(M_{\mathrm{witness}})^R$. Consider any $s \in \{0, 1\}^*$ containing at least one $0$ and at least one $1$ (hence $\bar{s}^R$ contains both $\bar{0}$ and $\bar{1}$). Starting from $(q_0, \# \cdot s^R \cdot c \cdot 0 \cdot \bar{s}^R)$, trace an accepting run of $M$.
+
+\begin{lemma}[Prefix-Exhaustion Dichotomy; \texttt{master\_split}]\label{lem:split}
+For any $s \in \{0,1\}^*$ containing both $0$ and $1$, any accepting computation of $M$ on $z_{\mathrm{good}}(s)$ reaches an intermediate configuration
+\[
+(q', \, b' \cdot 1^m \cdot c \cdot 0 \cdot \bar{s}^R) \qquad \text{with } b' \in \{\varepsilon, \#\}, \quad m \le |s|,
+\]
+such that the prefix computation is valid \emph{uniformly} when $\bar{s}^R$ is replaced by $(\bar{s}')^R$ for any $s' \in \{0,1\}^*$ containing both $0$ and $1$.
+\end{lemma}
+
+\begin{proof}
+We analyze the first step in the prefix while $0$ still appears in the $\{0,1\}$-prefix $u$ before $c \cdot 0$:
+\begin{itemize}
+  \item Jumping onto the separator $0$ immediately after $c$ is impossible because $0 \in u$ would have to be translucent in that state, contradicting visibility of $0$.
+  \item Jumping onto $c$ makes $0$ translucent in that state, so swapping $c \cdot 0$ to $0 \cdot c$ preserves the transition onto $c$ and yields an accepting run on $z_{\mathrm{bad}}(s)$, contradicting Proposition~\ref{prop:invariants}(2).
+  \item Jumping onto any barred symbol $\bar{x} \in \bar{s}^R$ makes both $c$ and $0$ translucent in that state, so shifting $\bar{x}$ just left of $c \cdot 0$ produces an accepting run on a word of form $z'(s, \bar{x}, r)$, contradicting Proposition~\ref{prop:invariants}(3).
+  \item An accepting endmarker jump preserves acceptability when $c \cdot 0$ is swapped to $0 \cdot c$ (contradicting $z_{\mathrm{bad}}(s) \notin L(M_{\mathrm{witness}})^R$); an endmarker state transition forces $\bar{0}, \bar{1} \in \tau(q)$ (because both appear in $\bar{s}^R$), making the transition valid for every $(\bar{s}')^R$.
+  \item Reading a letter inside $\# \cdot u$ leaves the skipped prefix translucent independently of the suffix $\bar{s}^R$.
+\end{itemize}
+Because every word is finite, the accepting run cannot defer exhausting all $0$s in $u$ indefinitely, so it must reach $(q', b' \cdot 1^m \cdot c \cdot 0 \cdot \bar{s}^R)$ uniformly in $(\bar{s}')^R$.
+\end{proof}
+
+To complete Theorem~\ref{thm:main}, consider the $2^{N+5}$ distinct bitstrings $s_i = 01 \cdot \mathrm{bits}_{N+5}(i)$ of length $N + 7$ ($0 \le i < 2^{N+5}$), each containing both $0$ and $1$. Each $s_i$ produces a signature $(q'_i, b'_i, m_i) \in Q \times \{\varepsilon, \#\} \times \{0, \dots, N+7\}$, giving at most
+\[
+N \cdot 2 \cdot (N + 8) < 2^{N+5} \qquad \text{for all } N \ge 0.
+\]
+By the pigeonhole principle (\texttt{pigeonhole\_fin}), there exist $i \neq j$ with the same signature $(q', b', m)$. Splicing the uniform prefix computation of $s_i$ (run with suffix $\bar{s}_j^R$) with the accepting suffix computation of $s_j$ yields an accepting computation of $M$ on $z_{\mathrm{mix}}(s_i, s_j)$, contradicting Proposition~\ref{prop:invariants}(4).
+
+\section{Formal Verification in Lean 4 and Python}
+
+The complete proof in \texttt{NFAwtlReversal.lean} (1,355 lines, 99 top-level declarations) uses pure Lean~4 (\texttt{v4.36.0}) core with zero external imports, zero \texttt{sorry}, and only standard kernel axioms \texttt{[propext, Classical.choice, Quot.sound]}. In addition, \texttt{verify\_nfawtl\_reversal.py} independently simulates $M_{\mathrm{witness}}$ and exhaustively checks $z_{\mathrm{good}}$, $z_{\mathrm{bad}}$, $z'$, $z_{\mathrm{mix}}$, and all $9{,}331$ words of length $\le 5$.
+
+\begin{thebibliography}{9}
+\bibitem{NagyOtto2012}
+B.~Nagy and F.~Otto,
+``Finite-state acceptors with translucent letters,''
+\emph{Journal of Computer and System Sciences}, vol.~78, no.~3, pp.~780--806, 2012.
+\url{https://doi.org/10.1016/j.jcss.2011.12.009}.
+
+\bibitem{KutribMalcherWendlandt2026}
+M.~Kutrib, A.~Malcher, and M.~Wendlandt,
+``On some open problems for finite automata with translucent input letters,''
+NCMA 2026, EPTCS 446, \texttt{arXiv:2606.26683v1}, 2026.
+\url{https://doi.org/10.4204/EPTCS.446.5}.
+\end{thebibliography}
+
+\end{document}

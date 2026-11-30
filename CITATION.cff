@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this Lean 4 formalization, paper, or verification suite, please cite it using these metadata."
+title: "Non-Closure of Returning NFA with Translucent Input Letters under Reversal: A Formal Proof in Lean 4"
+type: software
+authors:
+  - alias: "sntntHb"
+version: "1.0.0"
+date-released: "2026-12-01"
+repository-code: "https://github.com/sntntHb/nfawtl-reversal-nonclosure"
+license: "MIT"
+keywords:
+  - "translucent input letters"
+  - "NFA_wtl"
+  - "reversal closure"
+  - "formal languages"
+  - "Lean 4"

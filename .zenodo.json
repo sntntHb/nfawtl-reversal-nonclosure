@@ -1,0 +1,39 @@
+{
+  "title": "Non-Closure of Returning NFA with Translucent Input Letters under Reversal: A Formal Proof in Lean 4",
+  "upload_type": "software",
+  "access_right": "open",
+  "description": "Resolves the 14-year-old open problem of Nagy and Otto (2012), left as the sole remaining open closure question ('?') in Table 1 of Kutrib, Malcher, and Wendlandt (NCMA 2026, EPTCS 446, arXiv:2606.26683v1): whether the language family L(NFA_wtl) accepted by returning nondeterministic finite automata with translucent input letters is closed under reversal. We prove the answer is NO in pure Lean 4.36.0 core (NFAwtlReversal.lean, 1,355 lines, zero external imports, zero sorry, standard axioms [propext, Classical.choice, Quot.sound] only). An explicit 6-state, 6-symbol deterministic non-repetitive returning automaton M_witness in DFA_wtl accepts strings whose reversal encodes s in {0,1}* followed by c0 and a barred copy s^R; using exact structural invariants and a pigeonhole cardinality bound (2N(N+8) < 2^(N+5)), we prove L(M_witness)^R is not accepted by any returning NFA_wtl (nor even by any repetitive RNFA_wtl allowing endmarker state transitions and non-empty-tape acceptance).",
+  "creators": [
+    {
+      "name": "sntntHb"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "translucent input letters",
+    "finite automata",
+    "NFA_wtl",
+    "DFA_wtl",
+    "reversal closure",
+    "formal languages",
+    "Lean 4",
+    "formal verification"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "arXiv:2606.26683v1",
+      "relation": "references",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "10.4204/EPTCS.446.5",
+      "relation": "references",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "10.1016/j.jcss.2011.12.009",
+      "relation": "references",
+      "scheme": "doi"
+    }
+  ]
+}
