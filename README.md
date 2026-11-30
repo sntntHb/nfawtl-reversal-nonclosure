@@ -1,5 +1,6 @@
 # Non-Closure of $`\mathcal{L}(\mathrm{NFA}_{\mathrm{wtl}})`$ under Reversal (`ARXC-30114`)
 
+[![Verify Lean 4 Proof & Independent Verifier](https://github.com/sntntHb/nfawtl-reversal-nonclosure/actions/workflows/verify.yml/badge.svg)](https://github.com/sntntHb/nfawtl-reversal-nonclosure/actions/workflows/verify.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24692282.svg)](https://doi.org/10.5281/zenodo.24692282)
 
 - **Zenodo Archive (v1.0.0):** [https://doi.org/10.5281/zenodo.24692282](https://doi.org/10.5281/zenodo.24692282) ([Record 24692282](https://zenodo.org/records/24692282))
